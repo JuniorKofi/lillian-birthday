@@ -477,36 +477,41 @@
       gap: 10px;
     }
 
-    .hold {
-      position: relative;
+    .meter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .meter-icon { font-size: 22px; animation: hover 1.6s ease-in-out infinite; }
+
+    .meter-track {
+      flex: 1;
+      height: 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.15);
       overflow: hidden;
-      user-select: none;
-      -webkit-user-select: none;
-      -webkit-touch-callout: none;
-      touch-action: none;
     }
 
-    .hold .fill {
-      position: absolute;
-      inset: 0 auto 0 0;
+    .meter-fill {
+      height: 100%;
       width: 0;
-      background: rgba(255, 255, 255, 0.45);
-      pointer-events: none;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #7dd3fc, var(--rose), var(--gold));
+      transition: width 0.08s linear;
     }
 
-    .hold span { position: relative; }
-
-    .mic {
-      background: none;
-      border: none;
-      color: rgba(255, 248, 242, 0.75);
-      font-family: inherit;
+    .mic-note {
+      margin: 0;
+      max-width: 300px;
       font-size: 13px;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      cursor: pointer;
-      padding: 6px;
+      line-height: 1.5;
+      color: var(--gold-soft);
     }
+
+    .mic-note:empty { display: none; }
 
     /* ---------- Memory game ---------- */
     .grid {
@@ -815,8 +820,12 @@
       </div>
 
       <div class="blow-row appear" id="blowRow">
-        <button class="btn rose hold" id="holdBtn"><span class="fill" id="holdFill"></span><span>Hold to blow 🌬️</span></button>
-        <button class="mic" id="micBtn">or blow into your mic 🎤</button>
+        <button class="btn rose" id="micBtn">Turn on mic to blow 🎤</button>
+        <div class="meter hidden" id="meter" aria-label="How hard you're blowing">
+          <span class="meter-icon">🌬️</span>
+          <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+        </div>
+        <p class="mic-note" id="micNote"></p>
       </div>
       <button class="btn appear hidden" id="toGameBtn">Next: a little game 🎮</button>
     </div>
@@ -1216,21 +1225,21 @@
       });
     });
 
-    function blowOut() {
-      if (blown || litCount < candles.length) return;
+    function snuff(c) {
+      c.classList.remove("lit");
+      const s = document.createElement("div");
+      s.className = "smoke";
+      c.appendChild(s);
+      setTimeout(() => s.remove(), 1700);
+    }
+
+    // Called once the last candle has been blown out
+    function allBlownOut() {
+      if (blown) return;
       blown = true;
       stopMic();
       cakeStage.classList.remove("blowing");
       blowRow.classList.remove("show");
-      candles.forEach((c, i) => {
-        setTimeout(() => {
-          c.classList.remove("lit");
-          const s = document.createElement("div");
-          s.className = "smoke";
-          c.appendChild(s);
-          setTimeout(() => s.remove(), 1700);
-        }, i * 120);
-      });
       setTimeout(() => {
         cakeStage.classList.remove("glowing");
         cakeTitle.textContent = "Your wish is on its way ✨";
@@ -1244,76 +1253,85 @@
         const next = $("#toGameBtn");
         next.classList.remove("hidden");
         setTimeout(() => next.classList.add("show"), 1500);
-      }, candles.length * 120 + 300);
+      }, 500);
     }
 
-    // Hold-to-blow button
-    const holdBtn = $("#holdBtn");
-    const holdFill = $("#holdFill");
-    let holdRaf = null;
-    let holdStart = 0;
-    const HOLD_MS = 1300;
-
-    function holdTick() {
-      const p = Math.min(1, (performance.now() - holdStart) / HOLD_MS);
-      holdFill.style.width = p * 100 + "%";
-      if (p >= 1) { holdRaf = null; blowOut(); return; }
-      holdRaf = requestAnimationFrame(holdTick);
-    }
-
-    function cancelHold() {
-      if (holdRaf) cancelAnimationFrame(holdRaf);
-      holdRaf = null;
-      holdFill.style.width = "0";
-      cakeStage.classList.remove("blowing");
-    }
-
-    holdBtn.addEventListener("pointerdown", (e) => {
-      if (blown) return;
-      e.preventDefault();
-      ensureAudio();
-      holdStart = performance.now();
-      cakeStage.classList.add("blowing");
-      holdRaf = requestAnimationFrame(holdTick);
-    });
-    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => holdBtn.addEventListener(ev, () => { if (!blown) cancelHold(); }));
-    holdBtn.addEventListener("contextmenu", (e) => e.preventDefault());
-
-    // Optional: blow into the microphone
+    // The only way to blow the candles out: blowing into the microphone.
+    // Candles go out one at a time while she keeps blowing, like real ones.
     const micBtn = $("#micBtn");
+    const meter = $("#meter");
+    const meterFill = $("#meterFill");
+    const micNote = $("#micNote");
     let micStream = null;
+    const BLOW_FLOOR = 0.08;  // ignore normal room noise / quiet talking
+    const BLOW_GAIN = 0.35;   // how fast a strong blow puts a candle out
+
     function stopMic() {
       if (micStream) micStream.getTracks().forEach((t) => t.stop());
       micStream = null;
     }
 
+    function micHelp(err) {
+      const name = err && err.name;
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        return "The mic was blocked. Tap the 🔒 or ⓘ next to the address bar, allow the microphone, then try again.";
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return "This browser can't use the mic. Open this link in Chrome or Safari, then try again.";
+      }
+      return "Couldn't reach the mic. Make sure no other app is using it, then try again.";
+    }
+
     micBtn.addEventListener("click", async () => {
       if (blown || micStream) return;
       ensureAudio();
+      micNote.textContent = "";
       try {
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("unsupported");
+        // Turn off phone audio "clean-up", which would otherwise filter out the sound of blowing
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+        ensureAudio();
         const src = actx.createMediaStreamSource(micStream);
         const an = actx.createAnalyser();
-        an.fftSize = 512;
+        an.fftSize = 1024;
         src.connect(an);
-        const data = new Uint8Array(an.fftSize);
-        let loud = 0;
-        micBtn.textContent = "Listening… blow now! 🌬️";
+        const data = new Float32Array(an.fftSize);
+        let wind = 0;
+
+        micBtn.classList.add("hidden");
+        meter.classList.remove("hidden");
+        cakeHint.textContent = "Blow into your phone's mic! 🌬️";
+
         (function listen() {
           if (blown || !micStream) return;
-          an.getByteTimeDomainData(data);
+          an.getFloatTimeDomainData(data);
           let sum = 0;
-          for (const v of data) { const d = (v - 128) / 128; sum += d * d; }
+          for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
           const rms = Math.sqrt(sum / data.length);
-          if (rms > 0.15) loud++; else loud = Math.max(0, loud - 1);
-          cakeStage.classList.toggle("blowing", rms > 0.08);
-          if (loud > 10) blowOut();
-          else requestAnimationFrame(listen);
+
+          meterFill.style.width = Math.min(100, (rms / 0.35) * 100) + "%";
+          const blowing = rms > BLOW_FLOOR;
+          cakeStage.classList.toggle("blowing", blowing);
+
+          if (blowing) wind += (rms - BLOW_FLOOR) * BLOW_GAIN;
+          else wind = Math.max(0, wind - 0.02);
+
+          if (wind >= 1) {
+            wind = 0;
+            const still = candles.filter((c) => c.classList.contains("lit"));
+            snuff(pick(still));
+            const left = still.length - 1;
+            if (left === 0) { allBlownOut(); return; }
+            cakeHint.textContent = `${left} to go! Keep blowing 🌬️`;
+          }
+          requestAnimationFrame(listen);
         })();
       } catch (err) {
         stopMic();
-        micBtn.textContent = "Mic not available. Use the button above 💨";
-        micBtn.disabled = true;
+        micNote.textContent = micHelp(err);
+        micBtn.innerHTML = "Try again 🎤";
       }
     });
 
