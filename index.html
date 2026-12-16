@@ -4,10 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Happy Birthday Lillian 🎂</title>
+  <meta name="robots" content="noindex, nofollow, noimageindex" />
   <meta name="theme-color" content="#1a0b2e" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Great+Vibes&family=Playfair+Display:ital,wght@0,600;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {
       --night-1: #1a0b2e;
@@ -92,6 +93,7 @@
       inset: 0;
       z-index: 10;
       display: flex;
+      overflow-x: hidden;
       overflow-y: auto;
       padding: 72px 16px 32px;
       opacity: 0;
@@ -659,7 +661,164 @@
     .rcard.gone-right { transform: translateX(130%) rotate(22deg) !important; opacity: 0; pointer-events: none; }
     .rcard.gone-left { transform: translateX(-130%) rotate(-22deg) !important; opacity: 0; pointer-events: none; }
 
+    /* ---------- Photo album ---------- */
+    .book {
+      position: relative;
+      width: max(230px, min(80vw, 330px, calc((100vh - 310px) * 0.72)));
+      aspect-ratio: 0.72;
+      margin: 6px auto 24px;
+      perspective: 1600px;
+      touch-action: pan-y;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Back board of the book, peeking out behind the pages */
+    .book::before {
+      content: "";
+      position: absolute;
+      inset: -5px -8px -8px 0;
+      border-radius: 6px 14px 14px 6px;
+      background: linear-gradient(90deg, #2a0d38, #54195c);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      border-radius: 4px 10px 10px 4px;
+      transform-origin: left center;
+      transition: transform 1s cubic-bezier(0.45, 0.05, 0.3, 1), visibility 0s linear 1s;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(74, 44, 79, 0.28), rgba(74, 44, 79, 0.05) 7%, transparent 14%),
+        #fbf1e6;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 7% 7% 5% 10%;
+    }
+
+    .page.turned { transform: rotateY(-178deg); visibility: hidden; pointer-events: none; }
+    .page:not(.turned) { transition-delay: 0s; }
+
+    .cover {
+      color: var(--gold);
+      background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.4), transparent 9%, rgba(255, 255, 255, 0.07) 11%, transparent 14%),
+        radial-gradient(ellipse at 60% 30%, #8a2c72, #4b1654 75%);
+    }
+
+    .cover::before {
+      content: "";
+      position: absolute;
+      inset: 6% 6% 6% 14%;
+      border: 1.5px solid var(--gold);
+      outline: 1px solid rgba(245, 199, 107, 0.45);
+      outline-offset: -7px;
+      border-radius: 8px;
+    }
+
+    .cover .name { font-family: "Great Vibes", cursive; font-size: clamp(50px, 16vw, 68px); line-height: 1.1; padding-left: 6%; }
+    .cover .sub { font-family: "Playfair Display", serif; font-style: italic; font-size: 16px; color: var(--gold-soft); padding-left: 6%; }
+
+    .print {
+      position: relative;
+      width: 100%;
+      padding: 3.5%;
+      background: #fff;
+      box-shadow: 0 6px 16px rgba(74, 44, 79, 0.32);
+    }
+
+    .page:nth-child(even) .print { transform: rotate(-1.6deg); }
+    .page:nth-child(odd) .print { transform: rotate(1.4deg); }
+
+    .print img, .print video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      background: #d9ccd4;
+      pointer-events: none;
+    }
+
+    /* Strip of tape holding the photo */
+    .print::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      top: -11px;
+      left: 50%;
+      width: 84px;
+      height: 24px;
+      margin-left: -42px;
+      transform: rotate(-3deg);
+      background: rgba(255, 143, 171, 0.72);
+    }
+
+    .page:nth-child(odd) .print::before { background: rgba(245, 199, 107, 0.78); transform: rotate(2deg); }
+
+    .caption {
+      font-family: "Caveat", cursive;
+      font-weight: 600;
+      font-size: clamp(20px, 6vw, 25px);
+      line-height: 1.1;
+      margin: 14px 0 0;
+      min-height: 2.2em;
+      display: flex;
+      align-items: center;
+      text-align: center;
+    }
+
+    .clip-sound {
+      position: absolute;
+      right: 7%;
+      bottom: 6%;
+      z-index: 2;
+      min-height: 40px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 20px;
+      background: rgba(26, 11, 46, 0.78);
+      color: #fff;
+      font: 500 13px "Poppins", sans-serif;
+      cursor: pointer;
+    }
+
+    .album-nav { display: flex; align-items: center; justify-content: center; gap: 18px; margin-bottom: 16px; }
+
+    .turn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(245, 199, 107, 0.55);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--gold-soft);
+      font-size: 20px;
+      cursor: pointer;
+      transition: opacity 0.3s;
+    }
+
+    .turn:disabled { opacity: 0.25; cursor: default; }
+    .album-count { min-width: 84px; font-size: 14px; color: rgba(255, 248, 242, 0.8); }
+
     /* ---------- Finale ---------- */
+    .portrait {
+      width: 148px;
+      height: 148px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 4px solid var(--gold);
+      box-shadow: 0 0 0 6px rgba(245, 199, 107, 0.2), 0 12px 34px rgba(0, 0, 0, 0.45);
+      background: url("media/photo-4.jpg") 100% 29% / 140% auto no-repeat;
+    }
+
     .big-name {
       font-family: "Great Vibes", cursive;
       font-size: clamp(64px, 20vw, 96px);
@@ -801,7 +960,7 @@
   <!-- 2 · Cake -->
   <section class="scene" id="s-cake">
     <div class="wrap">
-      <p class="step">Step 1 of 3</p>
+      <p class="step">Step 1 of 4</p>
       <h2 id="cakeTitle">Light your candles 🕯️</h2>
       <p class="hint" id="cakeHint">Tap each candle to light it</p>
 
@@ -834,7 +993,7 @@
   <!-- 3 · Memory game -->
   <section class="scene" id="s-game">
     <div class="wrap">
-      <p class="step">Step 2 of 3</p>
+      <p class="step">Step 2 of 4</p>
       <h2>Find the matching pairs 🃏</h2>
       <p class="hint" id="gameHint">Each pair unlocks a word that describes you</p>
       <div class="grid" id="grid"></div>
@@ -847,17 +1006,34 @@
   <!-- 4 · Reasons -->
   <section class="scene" id="s-reasons">
     <div class="wrap">
-      <p class="step">Step 3 of 3</p>
+      <p class="step">Step 3 of 4</p>
       <h2>Things I admire about you 💫</h2>
       <p class="hint" id="deckHint">Tap the card to see the next one</p>
       <div class="deck" id="deck"></div>
-      <button class="btn rose appear hidden" id="toFinaleBtn">One last surprise 🎁</button>
+      <button class="btn rose appear hidden" id="toAlbumBtn">I made you an album 📖</button>
     </div>
   </section>
 
-  <!-- 5 · Finale -->
+  <!-- 5 · Photo album -->
+  <section class="scene" id="s-album">
+    <div class="wrap">
+      <p class="step">Step 4 of 4</p>
+      <h2>A little album of you 📖</h2>
+      <p class="hint" id="albumHint">Tap or swipe to turn the pages</p>
+      <div class="book" id="book"></div>
+      <div class="album-nav">
+        <button class="turn" id="prevPage" aria-label="Previous page">←</button>
+        <span class="album-count" id="albumCount" aria-live="polite"></span>
+        <button class="turn" id="nextPage" aria-label="Next page">→</button>
+      </div>
+      <button class="btn rose appear" id="toFinaleBtn">One last surprise 🎁</button>
+    </div>
+  </section>
+
+  <!-- 6 · Finale -->
   <section class="scene" id="s-finale">
     <div class="wrap">
+      <div class="portrait" role="img" aria-label="Lillian laughing"></div>
       <div class="hb">Happy Birthday</div>
       <div class="big-name">Lillian</div>
 
@@ -994,6 +1170,7 @@
       $("#soundBtn").textContent = soundOn ? "🔊" : "🔇";
       ensureAudio();
       if (master) master.gain.value = soundOn ? 1 : 0;
+      if (!soundOn) setClipSound(false);
     });
 
     /* ================= Sky canvas: stars, confetti, fireworks ================= */
@@ -1145,7 +1322,7 @@
     }
 
     /* ================= Scene flow ================= */
-    const SCENES = ["intro", "cake", "game", "reasons", "finale"];
+    const SCENES = ["intro", "cake", "game", "reasons", "album", "finale"];
     let current = "intro";
     const dotsEl = $("#dots");
     SCENES.forEach(() => {
@@ -1168,6 +1345,7 @@
       updateDots();
       sfx.whoosh();
       if (id === "finale") startFinale();
+      syncClip();
     }
 
     const toastEl = $("#toast");
@@ -1462,7 +1640,7 @@
       layoutDeck();
       if (deckTop >= rcards.length) {
         $("#deckHint").textContent = "…and so much more 💛";
-        const next = $("#toFinaleBtn");
+        const next = $("#toAlbumBtn");
         next.classList.remove("hidden");
         setTimeout(() => next.classList.add("show"), 500);
       } else {
@@ -1470,9 +1648,98 @@
       }
     });
 
+    $("#toAlbumBtn").addEventListener("click", () => go("album"));
+
+    /* ================= 5 · Photo album ================= */
+    const PHOTOS = [
+      ["photo-1.jpg", "Lillian smiling, chin resting on her hand", "That smile. Every single time."],
+      ["photo-2.jpg", "Lillian with a soft smile", "Calm, quiet confidence."],
+      ["photo-3.jpg", "Lillian looking off to the side", "Lost in thought, and still a whole picture."],
+      ["photo-5.jpg", "Lillian smiling with kiss marks on her face", "A Sunday covered in kisses 💋"],
+      ["photo-4.jpg", "Lillian laughing", "This laugh deserves its own page."]
+    ];
+    const book = $("#book");
+    book.innerHTML =
+      `<div class="page cover"><div class="name">Lillian</div><div class="sub">a little album of you</div></div>` +
+      PHOTOS.map(([file, alt, caption]) =>
+        `<div class="page"><div class="print"><img src="media/${file}" alt="${alt}" draggable="false" /></div><p class="caption">${caption}</p></div>`
+      ).join("") +
+      `<div class="page"><div class="print"><video id="clip" src="media/clip.mp4" poster="media/clip-poster.jpg" muted loop playsinline preload="metadata"></video>` +
+      `<button class="clip-sound" id="clipSound">🔇 Tap for sound</button></div><p class="caption">And this one moves. Still you, still lovely 🤍</p></div>`;
+
+    const pages = [...book.children];
+    const clip = $("#clip");
+    let pageNow = 0;
+    pages.forEach((p, i) => { p.style.zIndex = pages.length - i; });
+
+    function setClipSound(on) {
+      clip.muted = !on;
+      $("#clipSound").textContent = on ? "🔊 Sound on" : "🔇 Tap for sound";
+    }
+
+    // The clip only plays while its page is the one showing
+    function syncClip() {
+      if (current === "album" && pageNow === pages.length - 1) {
+        clip.play().catch(() => {});
+      } else {
+        clip.pause();
+        setClipSound(false);
+      }
+    }
+
+    function turnTo(n) {
+      if (n < 0 || n >= pages.length || n === pageNow) return;
+      ensureAudio();
+      sfx.flip();
+      pageNow = n;
+      pages.forEach((p, i) => {
+        p.classList.toggle("turned", i < n);
+        p.inert = i !== n;
+      });
+      showPage();
+      if (n === pages.length - 1) {
+        $("#albumHint").textContent = "Every page, my favourite 💛";
+        setTimeout(() => $("#toFinaleBtn").classList.add("show"), 1200);
+      }
+    }
+
+    function showPage() {
+      $("#albumCount").textContent = pageNow === 0 ? "Open me" : `${pageNow} of ${pages.length - 1}`;
+      $("#prevPage").disabled = pageNow === 0;
+      $("#nextPage").disabled = pageNow === pages.length - 1;
+      syncClip();
+    }
+    pages.forEach((p, i) => { p.inert = i !== 0; });
+    showPage();
+
+    $("#prevPage").addEventListener("click", () => turnTo(pageNow - 1));
+    $("#nextPage").addEventListener("click", () => turnTo(pageNow + 1));
+    $("#clipSound").addEventListener("click", (e) => {
+      e.stopPropagation();
+      setClipSound(clip.muted);
+      clip.play().catch(() => {});
+    });
+
+    // Swipe left or tap = next page, swipe right = previous page
+    let swipeX = 0;
+    let swiped = false;
+    book.addEventListener("pointerdown", (e) => { swipeX = e.clientX; swiped = false; });
+    book.addEventListener("pointerup", (e) => {
+      const dx = e.clientX - swipeX;
+      if (Math.abs(dx) < 35) return;
+      swiped = true;
+      turnTo(pageNow + (dx < 0 ? 1 : -1));
+    });
+    book.addEventListener("click", () => { if (!swiped) turnTo(pageNow + 1); });
+    document.addEventListener("keydown", (e) => {
+      if (current !== "album") return;
+      if (e.key === "ArrowRight") turnTo(pageNow + 1);
+      if (e.key === "ArrowLeft") turnTo(pageNow - 1);
+    });
+
     $("#toFinaleBtn").addEventListener("click", () => go("finale"));
 
-    /* ================= 5 · Finale ================= */
+    /* ================= 6 · Finale ================= */
     let finaleStarted = false;
     let fireworksTimer = null;
 
