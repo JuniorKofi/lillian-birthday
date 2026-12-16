@@ -776,6 +776,8 @@
       text-align: center;
     }
 
+    .caption.long { font-size: clamp(17px, 5vw, 21px); margin-top: 10px; }
+
     .clip-sound {
       position: absolute;
       right: 7%;
@@ -1043,7 +1045,7 @@
         <p>Your kindness, your strength and the way you carry yourself are truly admirable. Being around you is a reminder of how good people can be.</p>
         <p>I hope this new chapter brings you endless joy, good health, big dreams coming true, and people who appreciate you as much as you deserve.</p>
         <p>Never stop being the amazing person you are. Enjoy every single moment of your special day. You deserve it all and more. 💛</p>
-        <p class="sign">Junior<small>WITH ADMIRATION</small></p>
+        <p class="sign">Kofi<small>WITH ADMIRATION</small></p>
       </div>
 
       <div class="final-actions appear" id="finalActions">
@@ -1654,7 +1656,7 @@
     const PHOTOS = [
       ["photo-1.jpg", "Lillian smiling, chin resting on her hand", "That smile. Every single time."],
       ["photo-2.jpg", "Lillian with a soft smile", "Calm, quiet confidence."],
-      ["photo-3.jpg", "Lillian looking off to the side", "Lost in thought, and still a whole picture."],
+      ["photo-3.jpg", "Lillian looking off to the side", "Lost in thought, and still a whole picture. But still my bofrot 2 cedis"],
       ["photo-5.jpg", "Lillian smiling with kiss marks on her face", "A Sunday covered in kisses 💋"],
       ["photo-4.jpg", "Lillian laughing", "This laugh deserves its own page."]
     ];
@@ -1662,7 +1664,7 @@
     book.innerHTML =
       `<div class="page cover"><div class="name">Lillian</div><div class="sub">a little album of you</div></div>` +
       PHOTOS.map(([file, alt, caption]) =>
-        `<div class="page"><div class="print"><img src="media/${file}" alt="${alt}" draggable="false" /></div><p class="caption">${caption}</p></div>`
+        `<div class="page"><div class="print"><img src="media/${file}" alt="${alt}" draggable="false" /></div><p class="caption${caption.length > 50 ? " long" : ""}">${caption}</p></div>`
       ).join("") +
       `<div class="page"><div class="print"><video id="clip" src="media/clip.mp4" poster="media/clip-poster.jpg" muted loop playsinline preload="metadata"></video>` +
       `<button class="clip-sound" id="clipSound">🔇 Tap for sound</button></div><p class="caption">And this one moves. Still you, still lovely 🤍</p></div>`;
